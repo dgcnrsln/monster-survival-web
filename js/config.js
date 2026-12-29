@@ -5,7 +5,9 @@
   MS.CFG = {
     WORLD_W: 3600,
     WORLD_H: 3600,
-    PLAYER: { r: 15, speed: 245, maxHp: 100, accel: 14, dashSpeed: 760, dashTime: 0.17, dashCd: 1.5, pickupR: 30, magnetR: 115 },
+    PLAYER: { r: 15, speed: 245, maxHp: 100, accel: 14, dashSpeed: 760, dashTime: 0.17, dashCd: 1.5,
+      // koşu: hız çarpanı, tükenme ve dolma süresi (sn), dolmadan önceki bekleme, yorulunca yeniden koşma eşiği
+      sprintMul: 1.45, sprintTime: 3, sprintRefill: 4.5, sprintDelay: 0.6, sprintMin: 0.35, pickupR: 30, magnetR: 115 },
     LEVEL: { firstDuration: 50, step: 8, maxDuration: 105, bossDelay: 3.2 },
     DROP_LIFE: 16,
     MAX_DROPS: 12,

@@ -47,6 +47,8 @@ body.r3 #game3d { display: block; }
 .val.small { font-size: 10px; letter-spacing: 0.15em; color: var(--dim); }
 .bar.dash { height: 7px; }
 .bar.dash .fill { background: linear-gradient(90deg, #1f6f96, #3fa9d8); }
+.bar.run .fill { background: linear-gradient(90deg, #8a7a1e, #d9c23f) !important; box-shadow: none !important; }
+.bar.run .fill.tired { background: linear-gradient(90deg, #8a1f18, #e0483a) !important; animation: blink 0.5s infinite; }
 .bar.dash .fill.ready { background: linear-gradient(90deg, #57d0ff, #d4f4ff); box-shadow: 0 0 8px #57d0ff; }
 .powerups { display: flex; flex-direction: column; gap: 6px; }
 .pu { display: flex; align-items: center; gap: 9px; font-size: 12px; letter-spacing: 0.12em; font-weight: 700; }

@@ -36,6 +36,7 @@
     playerHurt() { this._tone({ type: 'sawtooth', f: 220, f2: 85, dur: 0.18, vol: 0.22, lp: 1500 }); this._noise({ dur: 0.1, vol: 0.18, ft: 'lowpass', f: 1200 }); },
     shieldHit() { this._tone({ type: 'sine', f: 980, f2: 600, dur: 0.14, vol: 0.14 }); this._tone({ type: 'triangle', f: 1960, f2: 1200, dur: 0.1, vol: 0.06 }); },
     dash() { this._noise({ dur: 0.18, vol: 0.16, ft: 'bandpass', f: 400, f2: 2000, q: 1.5 }); },
+    tired() { this._noise({ dur: 0.45, vol: 0.16, ft: 'bandpass', f: 900, f2: 450, q: 1.2, at: 0.12 }); this._noise({ dur: 0.4, vol: 0.11, ft: 'bandpass', f: 750, f2: 400, q: 1.2, at: 0.12, delay: 0.55 }); },
     fuse() { this._tone({ type: 'square', f: 880, dur: 0.06, vol: 0.06 }); this._tone({ type: 'square', f: 880, dur: 0.06, vol: 0.06, delay: 0.15 }); this._tone({ type: 'square', f: 1200, dur: 0.06, vol: 0.07, delay: 0.3 }); },
     spit() { this._noise({ dur: 0.16, vol: 0.16, ft: 'bandpass', f: 700, q: 2 }); this._tone({ type: 'sine', f: 420, f2: 160, dur: 0.14, vol: 0.12 }); },
     flyerDive() { this._tone({ type: 'sawtooth', f: 600, f2: 1300, dur: 0.25, vol: 0.05, lp: 2500 }); },

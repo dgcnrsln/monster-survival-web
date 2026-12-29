@@ -3,7 +3,7 @@
   'use strict';
   const U = MS.U;
   const $ = id => document.getElementById(id);
-  const IDS = ['hud', 'hpFill', 'hpGhost', 'hpText', 'shieldFill', 'dashFill', 'powerups', 'timeText', 'levelText', 'nextText', 'levelFill',
+  const IDS = ['hud', 'hpFill', 'hpGhost', 'hpText', 'shieldFill', 'dashFill', 'runFill', 'powerups', 'timeText', 'levelText', 'nextText', 'levelFill',
     'bossBar', 'bossName', 'bossTitle', 'bossFill', 'bossGhost', 'scoreText', 'killText', 'bestText', 'comboText', 'weaponName', 'ammoBox',
     'ammoMag', 'ammoRes', 'reloadBar', 'reloadFill', 'weaponSlots', 'announce', 'bossWarning', 'bwName', 'bwTitle', 'pickupFeed', 'minimap', 'fps'];
 
@@ -53,6 +53,8 @@
       const dashR = U.clamp(1 - Math.max(0, p.dashCd) / C.dashCd, 0, 1);
       this.sty('dash', el.dashFill, 'width', (dashR * 100).toFixed(0) + '%');
       this.cls('dashc', el.dashFill, dashR >= 1 ? 'fill ready' : 'fill');
+      this.sty('run', el.runFill, 'width', (p.stamina * 100).toFixed(0) + '%');
+      this.cls('runc', el.runFill, p.tired ? 'fill tired' : p.stamina >= 1 ? 'fill ready' : 'fill');
       // Güçlendirmeler
       for (const k of MS.POWERUPS) {
         const u = this.pu[k], v = p.pw[k];

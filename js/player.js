@@ -14,6 +14,7 @@
       this.cur = this.weapons.findIndex(w => w.def.id === 'rifle');
       this.fireCd = 0; this.reloadT = 0; this.recoil = 0; this.muzzleT = 0; this.hurtT = 0; this.iframe = 0;
       this.dashT = 0; this.dashCd = 0; this.dashX = 0; this.dashY = 0; this.trail = []; this.trailT = 0;
+      this.stamina = 1; this.staminaWait = 0; this.tired = false; this.sprintK = 0; this.sprintDust = 0;
       this.pw = { damage: 0, speed: 0, rapid: 0, explosive: 0, shield: 0 };
       this.emptyT = 0; this.stepT = 0;
       this.aimX = x + 100; this.aimY = y;
@@ -83,7 +84,7 @@
       for (let i = this.trail.length - 1; i >= 0; i--) { this.trail[i].t -= dt; if (this.trail[i].t <= 0) this.trail.splice(i, 1); }
       if (!this.alive) return;
 
-      let mx = 0, my = 0, wantFire = false, wantDash = false;
+      let mx = 0, my = 0, wantFire = false, wantDash = false, wantRun = false;
       if (w.demo) {
         const r = this.demoAI(dt); mx = r.mx; my = r.my; wantFire = r.fire;
       } else if (!w.over) {
@@ -95,7 +96,8 @@
         if (I.isDown('KeyW', 'ArrowUp')) my -= 1;
         if (I.isDown('KeyS', 'ArrowDown')) my += 1;
         wantFire = I.mouse.down;
-        wantDash = I.wasPressed('Space') || I.wasPressed('ShiftLeft') || I.wasPressed('ShiftRight');
+        wantDash = I.wasPressed('Space');
+        wantRun = I.isDown('ShiftLeft', 'ShiftRight');
         for (let s = 1; s <= 7; s++) {
           if (I.wasPressed('Digit' + s) || I.wasPressed('Numpad' + s)) {
             const i = this.weapons.findIndex(x => x.def.slot === s);
@@ -116,7 +118,18 @@
         MS.Audio.play('dash');
         w.particles.dust(this.x, this.y, 6, 14);
       }
-      const spd = C.speed * (this.pw.speed > 0 ? 1.4 : 1);
+      // Koşu: Shift basılıyken dayanıklılık azalır; bitince yorulur ve bir miktar dolmadan koşamaz
+      const run = wantRun && ml > 0 && !this.tired && this.dashT <= 0;
+      if (run) {
+        this.stamina -= dt / C.sprintTime; this.staminaWait = C.sprintDelay;
+        this.sprintDust -= dt;
+        if (this.sprintDust <= 0) { this.sprintDust = 0.16; w.particles.dust(this.x, this.y, 1, 8); }
+        if (this.stamina <= 0) { this.stamina = 0; this.tired = true; MS.Audio.play('tired'); }
+      } else if (this.staminaWait > 0) this.staminaWait -= dt;
+      else this.stamina = Math.min(1, this.stamina + dt / C.sprintRefill);
+      if (this.tired && this.stamina >= C.sprintMin) this.tired = false;
+      this.sprintK += ((run ? 1 : 0) - this.sprintK) * Math.min(1, dt * 10);
+      const spd = C.speed * (this.pw.speed > 0 ? 1.4 : 1) * (run ? C.sprintMul : 1);
       if (this.dashT > 0) {
         this.dashT -= dt;
         this.vx = this.dashX * C.dashSpeed; this.vy = this.dashY * C.dashSpeed;
@@ -173,7 +186,7 @@
       if (d.kind === 'beam') {
         w.fireBeam(mx, my, a, d, dmgMul);
       } else {
-        const moving = this.moveAmt > 0.3 ? 1.25 : 1;
+        const moving = this.sprintK > 0.5 ? 1.7 : this.moveAmt > 0.3 ? 1.25 : 1;
         for (let i = 0; i < d.pellets; i++) {
           const spr = d.pellets > 1 ? (i / (d.pellets - 1) - 0.5) * d.spread * 2 + U.rand(-0.04, 0.04) : U.rand(-d.spread, d.spread) * moving;
           const ang = a + spr;
