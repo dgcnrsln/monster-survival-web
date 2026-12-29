@@ -3,7 +3,7 @@
   'use strict';
   const KEY_S = 'monsterSurvival.settings.v1';
   const KEY_R = 'monsterSurvival.records.v1';
-  const DEF_S = { sfx: true, music: true, sfxVol: 0.75, musicVol: 0.5, shake: true, fx: 'high', r3d: true, gfx: 'auto', fps: false };
+  const DEF_S = { sfx: true, music: true, vol: 1, sfxVol: 0.75, musicVol: 0.5, shake: true, fx: 'high', r3d: true, gfx: 'auto', fps: false };
   const DEF_R = () => ({ bestScore: 0, bestTime: 0, bestLevel: 0, bestKills: 0, bestBosses: 0, games: 0, runs: [] });
 
   function read(key) {

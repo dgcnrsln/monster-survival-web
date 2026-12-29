@@ -2,6 +2,7 @@
 (function (MS) {
   'use strict';
   const GFX = ['auto', '0', '1', '2', '3'], GFX_NAMES = { auto: 'OTOMATİK', 0: 'DÜŞÜK', 1: 'ORTA', 2: 'YÜKSEK', 3: 'ULTRA' };
+  const VOL_CH = { sfxVol: 'sfx', musicVol: 'music' };
   const U = MS.U;
   const $ = id => document.getElementById(id);
 
@@ -19,10 +20,14 @@
       document.addEventListener('mouseover', e => { if (e.target.closest && e.target.closest('.btn')) MS.Audio.play('uiHover'); });
       document.querySelectorAll('[data-range]').forEach(inp => {
         inp.addEventListener('input', () => {
-          MS.settings[inp.dataset.range] = inp.value / 100;
-          this.applySettings();
+          const s = MS.settings, k = inp.dataset.range;
+          s[k] = inp.value / 100;
+          const ch = VOL_CH[k];
+          if (ch && !s[ch] && s[k] > 0) { s[ch] = true; this.syncSettings(); } // kapalı kanalın sesi açılınca kanal da açılır
+          MS.Audio.configure(s);
+          this.syncVolume(inp);
         });
-        inp.addEventListener('change', () => MS.Audio.play('pickup'));
+        inp.addEventListener('change', () => { MS.Storage.saveSettings(MS.settings); if (inp.dataset.range !== 'musicVol') MS.Audio.play('pickup'); });
       });
       this.syncSettings();
     },
@@ -59,6 +64,7 @@
       this.current = name || null;
       if (!name) return;
       this.screens[name].classList.remove('hidden');
+      this.game.redraw = true;
       if (name === 'records') this.renderRecords();
       if (name === 'main') this.refreshMenu();
       if (name === 'settings') this.syncSettings();
@@ -71,7 +77,9 @@
       if (key === 'fx') s.fx = s.fx === 'high' ? 'low' : 'high';
       else if (key === 'gfx') { s.gfx = GFX[(GFX.indexOf(s.gfx) + 1) % GFX.length]; if (MS.R3) MS.R3.quality(s.gfx); }
       else s[key] = !s[key];
+      for (const v in VOL_CH) if (VOL_CH[v] === key && s[key] && s[v] < 0.05) s[v] = 0.5;
       this.applySettings();
+      MS.Game.redraw = true;
       // görüntü motoru açılışta seçilir; oyun ortasında ise sonraki açılışta geçerli olur
       if (key === 'r3d' && MS.Game.state === 'menu') location.reload();
     },
@@ -88,9 +96,15 @@
         else if (k === 'gfx') { b.textContent = GFX_NAMES[s.gfx] || GFX_NAMES.auto; b.classList.add('on'); $('gfxRow').classList.toggle('hidden', !MS.R3); }
         else { b.textContent = s[k] ? 'AÇIK' : 'KAPALI'; b.classList.toggle('on', !!s[k]); }
       });
-      document.querySelectorAll('[data-range]').forEach(inp => { inp.value = Math.round(s[inp.dataset.range] * 100); });
+      document.querySelectorAll('[data-range]').forEach(inp => { inp.value = Math.round(s[inp.dataset.range] * 100); this.syncVolume(inp); });
       $('qSfx').textContent = 'SES: ' + (s.sfx ? 'AÇIK' : 'KAPALI');
       $('qMusic').textContent = 'MÜZİK: ' + (s.music ? 'AÇIK' : 'KAPALI');
+    },
+    syncVolume(inp) {
+      const k = inp.dataset.range, ch = VOL_CH[k];
+      inp.style.setProperty('--v', inp.value + '%');
+      document.querySelector('[data-out="' + k + '"]').textContent = inp.value + '%';
+      inp.parentElement.classList.toggle('off', !!ch && !MS.settings[ch]);
     },
     refreshMenu() {
       const r = MS.Storage.loadRecords();

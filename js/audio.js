@@ -77,19 +77,29 @@
   class AudioSys {
     constructor() {
       this.ctx = null;
-      this.sfxOn = true; this.musicOn = true; this.sfxVol = 0.75; this.musicVol = 0.5;
+      this.sfxOn = true; this.musicOn = true; this.sfxVol = 0.75; this.musicVol = 0.5; this.vol = 1;
       this.last = Object.create(null);
       this.mode = 'menu'; this.timer = null; this.step = 0; this.nextT = 0;
+      // Tarayıcı, kullanıcı dokunmadan ses çaldırmaz: ses gerçekten çalışana kadar her dokunuşta yeniden dene
+      this._gesture = () => { this.init(); };
+      this._listen(true);
+    }
+    get running() { return !!this.ctx && this.ctx.state === 'running'; }
+    _listen(on) {
+      if (this._listening === on) return;
+      this._listening = on;
+      for (const n of ['pointerdown', 'pointerup', 'click', 'keydown', 'touchend']) window[on ? 'addEventListener' : 'removeEventListener'](n, this._gesture, true);
     }
     init() {
-      if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+      if (this.ctx) { if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); return; }
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
       const ctx = this.ctx = new AC();
+      ctx.onstatechange = () => this._listen(ctx.state !== 'running');
       this.out = ctx.createDynamicsCompressor();
       this.out.threshold.value = -12; this.out.knee.value = 10; this.out.ratio.value = 5;
       this.out.attack.value = 0.003; this.out.release.value = 0.2;
-      this.out.connect(ctx.destination);
+      this.master = ctx.createGain(); this.out.connect(this.master); this.master.connect(ctx.destination);
       this.sfxBus = ctx.createGain(); this.sfxBus.connect(this.out);
       this.musicBus = ctx.createGain(); this.musicBus.connect(this.out);
       const len = ctx.sampleRate * 2;
@@ -101,14 +111,15 @@
       this._syncMusic();
     }
     configure(s) {
-      this.sfxOn = !!s.sfx; this.musicOn = !!s.music; this.sfxVol = s.sfxVol; this.musicVol = s.musicVol;
+      this.sfxOn = !!s.sfx; this.musicOn = !!s.music; this.sfxVol = s.sfxVol; this.musicVol = s.musicVol; this.vol = s.vol;
       this.apply(); this._syncMusic();
     }
     apply() {
       if (!this.ctx) return;
       const t = this.ctx.currentTime;
+      this.master.gain.setTargetAtTime(this.vol, t, 0.02);
       this.sfxBus.gain.setTargetAtTime(this.sfxOn ? this.sfxVol : 0, t, 0.02);
-      this.musicBus.gain.setTargetAtTime(this.musicOn ? this.musicVol * 0.5 : 0, t, 0.08);
+      this.musicBus.gain.setTargetAtTime(this.musicOn ? this.musicVol * 0.8 : 0, t, 0.08);
     }
     setMode(m) { this.mode = m; }
 
@@ -191,12 +202,12 @@
       if (m === 'menu') {
         if (st === 0) {
           chord.forEach((f, i) => {
-            this._tone({ type: 'sawtooth', f: f * 0.5, dur: 3.0, vol: 0.035, lp: 700, at: 0.8, when: t + i * 0.02, dest: D });
-            this._tone({ type: 'sawtooth', f: f * 0.5 * 1.006, dur: 3.0, vol: 0.03, lp: 600, at: 0.9, when: t, dest: D });
+            this._tone({ type: 'sawtooth', f: f * 0.5, dur: 3.0, vol: 0.075, lp: 1100, at: 0.5, when: t + i * 0.02, dest: D });
+            this._tone({ type: 'sawtooth', f: f * 0.5 * 1.006, dur: 3.0, vol: 0.065, lp: 900, at: 0.6, when: t, dest: D });
           });
         }
         if (st === 0 || st === 8) this._tone({ type: 'sine', f: root, dur: 1.2, vol: 0.22, when: t, dest: D, at: 0.02 });
-        if (st === 6 && (bar === 1 || bar === 3)) this._tone({ type: 'triangle', f: chord[2] * 2, dur: 1.4, vol: 0.04, when: t, dest: D });
+        if (st === 6 && (bar === 1 || bar === 3)) this._tone({ type: 'triangle', f: chord[2] * 2, dur: 1.4, vol: 0.1, when: t, dest: D });
         return;
       }
       const boss = m === 'boss';

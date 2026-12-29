@@ -200,3 +200,18 @@ kbd { display: inline-block; min-width: 26px; padding: 3px 7px; margin: 0 2px; t
   .a-title { font-size: 46px; }
   .bw-text { font-size: 38px; }
 }
+
+/* ses satırları */
+.setting.vol { display: grid; grid-template-columns: 1fr minmax(110px, 200px) 52px 92px; gap: 14px; }
+.setting.vol input[type=range] { width: 100%; --v: 50%; background: linear-gradient(90deg, var(--amber) var(--v), rgba(255, 255, 255, 0.12) var(--v)); }
+.setting.vol output { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
+.setting.vol.off input, .setting.vol.off output { opacity: 0.4; }
+#loading.ready { cursor: pointer; }
+#loading.ready .load-bar { visibility: hidden; }
+#loading.ready .load-note { font-size: 18px; font-weight: 700; color: #f2b233; }
+@media (max-width: 560px) { .setting.vol { grid-template-columns: 1fr 52px 92px; } .setting.vol input[type=range] { grid-column: 1 / -1; grid-row: 2; } }
+.dialog { scrollbar-width: thin; scrollbar-color: #4a5144 transparent; }
+#settingsScreen .setting { padding: 8px 0; }
+#settingsScreen .toggle { width: 116px; }
+.setting.vol { grid-template-columns: 1fr minmax(110px, 200px) 52px 116px; }
+@media (max-width: 560px) { .setting.vol { grid-template-columns: 1fr 52px 116px; } }

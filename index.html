@@ -12,7 +12,7 @@
 <body>
 <canvas id="game3d"></canvas>
 <canvas id="game"></canvas>
-<div id="loading"><div class="load-title">MONSTER SURVIVAL</div><div class="load-bar"><i id="loadFill"></i></div><div class="load-note">Savaş alanı yükleniyor…</div></div>
+<div id="loading"><div class="load-title">MONSTER SURVIVAL</div><div class="load-bar"><i id="loadFill"></i></div><div class="load-note" id="loadNote">Savaş alanı yükleniyor…</div></div>
 
 <!-- ============ HUD ============ -->
 <div id="hud" class="hidden">
@@ -124,10 +124,9 @@
 <div id="settingsScreen" class="screen hidden">
   <div class="panel dialog">
     <h2>AYARLAR</h2>
-    <div class="setting"><span>Ses Efektleri</span><button class="toggle" data-setting="sfx"></button></div>
-    <div class="setting"><span>Efekt Ses Seviyesi</span><input type="range" min="0" max="100" data-range="sfxVol"></div>
-    <div class="setting"><span>Müzik</span><button class="toggle" data-setting="music"></button></div>
-    <div class="setting"><span>Müzik Ses Seviyesi</span><input type="range" min="0" max="100" data-range="musicVol"></div>
+    <div class="setting vol"><span>Ana Ses</span><input type="range" min="0" max="100" step="5" data-range="vol" aria-label="Ana Ses seviyesi"><output data-out="vol"></output><i></i></div>
+    <div class="setting vol"><span>Ses Efektleri</span><input type="range" min="0" max="100" step="5" data-range="sfxVol" aria-label="Ses Efektleri seviyesi"><output data-out="sfxVol"></output><button class="toggle" data-setting="sfx"></button></div>
+    <div class="setting vol"><span>Müzik</span><input type="range" min="0" max="100" step="5" data-range="musicVol" aria-label="Müzik seviyesi"><output data-out="musicVol"></output><button class="toggle" data-setting="music"></button></div>
     <div class="setting"><span>Ekran Sarsıntısı</span><button class="toggle" data-setting="shake"></button></div>
     <div class="setting"><span>Efekt Kalitesi</span><button class="toggle choice" data-setting="fx"></button></div>
     <div class="setting" id="gfxRow"><span>Görüntü Kalitesi</span><button class="toggle choice" data-setting="gfx"></button></div>

@@ -2,10 +2,10 @@
 import * as THREE from 'three';
 export const SUN_DIR = new THREE.Vector3(-0.62, 0.56, -0.42).normalize();
 export const TIERS = [
-  { name: 'DÜŞÜK', pr: 0.8, samples: 2, shadow: 1024, spot: 0, ao: false, bloom: true, lights: 3, lod: true, grass: 0.25, aniso: 2 },
-  { name: 'ORTA', pr: 1, samples: 2, shadow: 2048, spot: 512, ao: false, bloom: true, lights: 5, lod: true, grass: 0.6, aniso: 4 },
-  { name: 'YÜKSEK', pr: 1.25, samples: 4, shadow: 3072, spot: 1024, ao: true, bloom: true, lights: 7, lod: false, grass: 1, aniso: 8 },
-  { name: 'ULTRA', pr: 1.75, samples: 4, shadow: 4096, spot: 2048, ao: true, bloom: true, lights: 9, lod: false, grass: 1, aniso: 16 },
+  { name: 'DÜŞÜK', pr: 0.8, samples: 2, shadow: 1024, spot: 256, ao: false, bloom: true, lod: true, grass: 0.25, aniso: 2 },
+  { name: 'ORTA', pr: 1, samples: 2, shadow: 2048, spot: 512, ao: false, bloom: true, lod: true, grass: 0.6, aniso: 4 },
+  { name: 'YÜKSEK', pr: 1.25, samples: 4, shadow: 3072, spot: 1024, ao: true, bloom: true, lod: false, grass: 1, aniso: 8 },
+  { name: 'ULTRA', pr: 1.75, samples: 4, shadow: 4096, spot: 2048, ao: true, bloom: true, lod: false, grass: 1, aniso: 16 },
 ];
 export function createStage(canvas, sky) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false, depth: false });
@@ -16,7 +16,8 @@ export function createStage(canvas, sky) {
   const sun = new THREE.DirectionalLight(0xffbd8a, 4.1); sun.castShadow = true; scene.add(sun, sun.target); const sc = sun.shadow.camera; sc.left = -31; sc.right = 31; sc.top = 27; sc.bottom = -27; sc.near = 1; sc.far = 130; sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.04; sun.shadow.radius = 2.4;
   const fill = new THREE.HemisphereLight(0x7f93b4, 0x4a3a2c, 0.75); scene.add(fill);
   const torch = new THREE.SpotLight(0xfff0d8, 0, 30, 0.46, 0.75, 1.1); torch.castShadow = true; torch.shadow.camera.near = 0.6; torch.shadow.camera.far = 30; torch.shadow.bias = -0.002; torch.shadow.normalBias = 0.03; scene.add(torch, torch.target);
-  let lamps = [];
+  // Işık sayısı ve gölge düzeni hep sabit: değişirse bütün gölgelendiriciler yeniden derlenir ve oyun donar
+  const lamps = Array.from({ length: 6 }, () => { const l = new THREE.PointLight(0xffffff, 0, 10, 1.6); l.position.set(0, -50, 0); scene.add(l); return l; });
   /* gökyüzünden çevre ışığı: kapalı hava + ufuktaki akşam kızıllığı */
   const skyMat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: { a: { value: sky.day }, b: { value: sky.over }, sun: { value: SUN_DIR } }, vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * vec4(mat3(modelViewMatrix) * position, 1.0); }',
     fragmentShader: `uniform sampler2D a, b; uniform vec3 sun; varying vec3 vP; vec3 dec(vec3 c){ c = pow(c, vec3(2.2)); return c / max(1.0 - c, 0.004); } void main(){ vec3 d = normalize(vP); float el = asin(clamp(d.y, 0.0, 1.0)) / 1.5707963; vec2 uv = vec2(fract(atan(d.x, -d.z) / 6.2831853 + 0.5), clamp(el, 0.003, 0.997)); vec3 c = dec(textureLod(b, uv, 0.0).rgb) * vec3(0.62,0.74,0.95) * 0.5 + min(dec(textureLod(a, uv, 0.0).rgb), vec3(9.0)) * vec3(1.0,0.72,0.5) * 0.28;
@@ -48,9 +49,9 @@ export function createStage(canvas, sky) {
   }
   const on = [];
   function setTier(t, s = 1) {
-    const re = q !== t || !lamps.length; q = t; scale = s; if (sun.shadow.mapSize.x !== q.shadow) { sun.shadow.mapSize.set(q.shadow, q.shadow); sun.shadow.map?.dispose(); sun.shadow.map = null; }
-    torch.castShadow = q.spot > 0; if (q.spot && torch.shadow.mapSize.x !== q.spot) { torch.shadow.mapSize.set(q.spot, q.spot); torch.shadow.map?.dispose(); torch.shadow.map = null; }
-    if (re) { for (const l of lamps) scene.remove(l); lamps = []; for (let i = 0; i < q.lights; i++) { const l = new THREE.PointLight(0xffffff, 0, 10, 1.6); l.position.set(0, -50, 0); lamps.push(l); scene.add(l); } } alloc(); on.forEach((f) => f(q));
+    q = t; scale = s; if (sun.shadow.mapSize.x !== q.shadow) { sun.shadow.mapSize.set(q.shadow, q.shadow); sun.shadow.map?.dispose(); sun.shadow.map = null; }
+    if (torch.shadow.mapSize.x !== q.spot) { torch.shadow.mapSize.set(q.spot, q.spot); torch.shadow.map?.dispose(); torch.shadow.map = null; }
+    alloc(); on.forEach((f) => f(q));
   }
   function render() {
     renderer.info.reset(); renderer.setRenderTarget(main); renderer.clear(); renderer.render(scene, camera);
@@ -58,7 +59,9 @@ export function createStage(canvas, sky) {
     if (bl.length) { let src = main; bl.forEach((r, i) => { down.uniforms.t.value = src.texture; down.uniforms.px.value.set(1 / src.width, 1 / src.height); down.uniforms.first.value = i ? 0 : 1; draw(down, r); src = r; }); renderer.autoClear = false; for (let i = bl.length - 1; i > 0; i--) { up.uniforms.t.value = bl[i].texture; up.uniforms.px.value.set(1 / bl[i].width, 1 / bl[i].height); draw(up, bl[i - 1]); } renderer.autoClear = true; }
     const f = fin.uniforms; f.t.value = main.texture; f.ao.value = aoA?.texture ?? null; f.bloom.value = bl[0]?.texture ?? null; f.useAO.value = q.ao ? 1 : 0; f.useBloom.value = bl.length ? 1 : 0; f.asp.value = camera.aspect; draw(fin, null);
   }
-  return { renderer, scene, camera, sun, fill, torch, post: fin.uniforms, setTier, render, onTier: (f) => on.push(f), get tier() { return q; }, get lamps() { return lamps; }, resize(w, h) { W = w; H = h; camera.aspect = w / h; camera.updateProjectionMatrix(); alloc(); }, placeSun(x, z) { const s = 62 / Math.min(q.shadow, 4096); x = Math.round(x / s) * s; z = Math.round(z / s) * s; sun.target.position.set(x, 0, z); sun.position.copy(SUN_DIR).multiplyScalar(70).add(sun.target.position); } };
+  /* bütün malzemeleri yükleme ekranındayken derle */
+  const warm = async () => { renderer.setRenderTarget(main); renderer.compile(scene, camera); renderer.setRenderTarget(null); };
+  return { warm, renderer, scene, camera, sun, fill, torch, post: fin.uniforms, setTier, render, onTier: (f) => on.push(f), get tier() { return q; }, get lamps() { return lamps; }, resize(w, h) { W = w; H = h; camera.aspect = w / h; camera.updateProjectionMatrix(); alloc(); }, placeSun(x, z) { const s = 62 / Math.min(q.shadow, 4096); x = Math.round(x / s) * s; z = Math.round(z / s) * s; sun.target.position.set(x, 0, z); sun.position.copy(SUN_DIR).multiplyScalar(70).add(sun.target.position); } };
 }
 export function autoQuality(stage, onChange) {
   const steps = [[3, 1], [2, 1], [2, 0.8], [1, 1], [1, 0.8], [0, 1], [0, 0.75]]; let i = 1, acc = 0, n = 0, cool = 3, on = true;
