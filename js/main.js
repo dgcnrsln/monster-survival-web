@@ -4,14 +4,18 @@
 
   const Game = {
     state: 'menu',
-    init() {
+    async init() {
       MS.settings = MS.Storage.loadSettings();
       this.canvas = document.getElementById('game');
-      this.ctx = this.canvas.getContext('2d', { alpha: false });
+      this.ctx = this.canvas.getContext('2d');
       MS.Input.init(this.canvas);
       MS.Audio.configure(MS.settings);
       MS.HUD.init();
       MS.UI.init(this);
+      if (MS.R3boot) await MS.R3boot; // 3B görüntü hazır olana kadar yükleme ekranı; açılamazsa 2B çizim
+      if (MS.R3) MS.R3.quality(MS.settings.gfx);
+      document.body.classList.toggle('r3', !!MS.R3);
+      document.getElementById('loading').remove();
       this.resize();
       window.addEventListener('resize', () => this.resize());
       const unlock = () => {
@@ -32,6 +36,7 @@
       const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
       this.dpr = dpr; this.vw = window.innerWidth; this.vh = window.innerHeight;
       this.canvas.width = Math.round(this.vw * dpr); this.canvas.height = Math.round(this.vh * dpr);
+      if (MS.R3) MS.R3.resize(this.vw, this.vh);
     },
     startGame() {
       MS.Audio.init();
@@ -98,7 +103,7 @@
       if (this.state === 'playing' && this.world.over && this.world.deathT > 2.0 && !this.goShown) { this.goShown = true; this.gameOver(); }
       const ctx = this.ctx;
       ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-      this.world.render(ctx, this.vw, this.vh, this.state === 'playing');
+      this.world.render(ctx, this.vw, this.vh, this.state === 'playing', this.state === 'paused' ? 0 : dt);
       if (this.state === 'playing' || this.state === 'paused') MS.HUD.update(this.world, dt, this.fps);
       I.endFrame();
       requestAnimationFrame(t => this.loop(t));

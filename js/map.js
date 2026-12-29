@@ -404,6 +404,7 @@
     remove(o) {
       if (!o.alive) return;
       o.alive = false;
+      if (MS.R3) MS.R3.kill(o);
       this._gridEach(o, cell => { const i = cell.indexOf(o); if (i >= 0) cell.splice(i, 1); });
       const i = this.obstacles.indexOf(o); if (i >= 0) this.obstacles.splice(i, 1);
       this.miniDirty = true;

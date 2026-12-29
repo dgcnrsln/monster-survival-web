@@ -34,7 +34,7 @@
       this.demo = !!opts.demo;
       this.w = C.WORLD_W; this.h = C.WORLD_H;
       this.map = new MS.GameMap(this.w, this.h);
-      this.particles = new MS.Particles(MS.settings.fx === 'low' ? 900 : 2000);
+      this.particles = new (MS.R3 ? MS.R3.Particles : MS.Particles)(MS.settings.fx === 'low' ? 900 : 2000);
       this.grid = new MS.SpatialGrid(this.w, this.h, 96);
       this.player = new MS.Player(this, this.w / 2, this.h / 2);
       this.enemies = []; this.bosses = []; this.bullets = []; this.ebullets = []; this.drops = [];
@@ -60,6 +60,7 @@
     maxAliveNow() { return this.demo ? 22 : MS.levelParams(this.level).maxAlive; }
     screenToWorld(sx, sy) {
       const c = this.cam;
+      if (MS.R3) return MS.R3.toWorld(sx, sy, this._sw);
       this._sw.x = (sx - c.vw / 2) / c.zoom + c.x + c.ox;
       this._sw.y = (sy - c.vh / 2) / c.zoom + c.y + c.oy;
       return this._sw;
@@ -288,8 +289,11 @@
         this.addScore(Math.round(d.score * (1 + 0.1 * (this.level - 1)) * mult), e.x, e.y - e.r - 6);
       }
       const ang = o.ang !== undefined ? o.ang : Math.random() * TAU;
-      this.particles.blood(e.x, e.y - e.z, ang, 10 + e.r * 0.6, e.pal.blood, 230);
-      this.particles.gibs(e.x, e.y - e.z, e.pal.skin || e.pal.body, 3 + (e.r / 7 | 0), e.pal.blood);
+      const ey = MS.R3 ? e.y : e.y - e.z;
+      if (MS.R3) this.particles.lift = e.flying ? 45 : 0;
+      this.particles.blood(e.x, ey, ang, 10 + e.r * 0.6, e.pal.blood, 230);
+      this.particles.gibs(e.x, ey, e.pal.skin || e.pal.body, 3 + (e.r / 7 | 0), e.pal.blood);
+      if (MS.R3) this.particles.lift = 0;
       this.particles.decal(e.x, e.y, e.r * 0.85, e.pal.blood, 'blood');
       MS.Audio.play('enemyDie');
       if (d.split) {
@@ -701,7 +705,8 @@
     /* ======================= KAMERA ======================= */
     updateCamera(dt) {
       const c = this.cam, p = this.player;
-      c.zoom = U.clamp(Math.min(c.vw, c.vh * 1.7) / 1500, 0.55, 1.25);
+      // 3B kamerada görünen alan pencereden bağımsızdır; doğma ve kırpma aynı alanı kullanır
+      c.zoom = MS.R3 ? c.vw / (MS.R3.halfW * 2.75) : U.clamp(Math.min(c.vw, c.vh * 1.7) / 1500, 0.55, 1.25);
       let tx = p.x, ty = p.y;
       if (!this.demo && p.alive) {
         tx += U.clamp((p.aimX - p.x) * 0.18, -150, 150);
@@ -709,7 +714,7 @@
       }
       const k = 1 - Math.exp(-dt * (this.demo ? 1.5 : 7));
       c.x += (tx - c.x) * k; c.y += (ty - c.y) * k;
-      const hw = c.vw / 2 / c.zoom, hh = c.vh / 2 / c.zoom, m = 140;
+      const k3 = MS.R3 ? 0.72 : 1, hw = c.vw / 2 / c.zoom * k3, hh = c.vh / 2 / c.zoom * k3, m = 140;
       c.x = hw * 2 > this.w + m * 2 ? this.w / 2 : U.clamp(c.x, hw - m, this.w - hw + m);
       c.y = hh * 2 > this.h + m * 2 ? this.h / 2 : U.clamp(c.y, hh - m, this.h - hh + m);
       const kd = Math.exp(-dt * 14); c.kx *= kd; c.ky *= kd;
@@ -726,10 +731,19 @@
       const c = this.cam;
       ctx.translate(c.vw / 2, c.vh / 2); ctx.scale(c.zoom, c.zoom); ctx.translate(-(c.x + c.ox), -(c.y + c.oy));
     }
-    render(ctx, vw, vh, showCrosshair) {
+    render(ctx, vw, vh, showCrosshair, dt) {
       const c = this.cam, t = this.animT;
       c.vw = vw; c.vh = vh;
       if (!this.view.x1) this.updateCamera(0);
+      if (MS.R3) {
+        MS.R3.render(this, dt || 0);
+        ctx.clearRect(0, 0, vw, vh);
+        MS.R3.overlay(ctx, this);
+        this.drawIndicators(ctx, vw, vh, t);
+        this.drawScreenFx(ctx, vw, vh, t, Overlay.get(vw, vh));
+        if (showCrosshair && this.player.alive) this.drawCrosshair(ctx, t);
+        return;
+      }
       ctx.fillStyle = '#060707'; ctx.fillRect(0, 0, vw, vh);
       ctx.save();
       this.applyCam(ctx);
@@ -944,7 +958,8 @@
       if (this.demo || !this.player.alive) return;
       const c = this.cam, m = 46;
       const arrow = (wx, wy, col, size, label) => {
-        const sx = (wx - (c.x + c.ox)) * c.zoom + vw / 2, sy = (wy - (c.y + c.oy)) * c.zoom + vh / 2;
+        let sx = (wx - (c.x + c.ox)) * c.zoom + vw / 2, sy = (wy - (c.y + c.oy)) * c.zoom + vh / 2;
+        if (MS.R3) [sx, sy] = MS.R3.toScreen(wx, wy);
         if (sx > 0 && sx < vw && sy > 0 && sy < vh) return;
         const cx = vw / 2, cy = vh / 2, a = Math.atan2(sy - cy, sx - cx);
         const kx = (vw / 2 - m) / Math.abs(Math.cos(a) || 1e-6), ky = (vh / 2 - m) / Math.abs(Math.sin(a) || 1e-6);
@@ -968,6 +983,7 @@
       const p = this.player;
       let red = this.hurtFlash;
       if (!this.demo && p.alive && p.hp < p.maxHp * 0.3) red = Math.max(red, 0.3 + 0.2 * Math.sin(t * 6));
+      if (MS.R3) red *= 0.55;
       if (red > 0.01) { ctx.globalAlpha = Math.min(1, red); ctx.drawImage(O.red, 0, 0, vw, vh); ctx.globalAlpha = 1; }
       if (this.whiteFlash > 0.01) { ctx.fillStyle = 'rgba(255,250,235,' + this.whiteFlash * 0.7 + ')'; ctx.fillRect(0, 0, vw, vh); }
       if (this.over && !this.demo) {

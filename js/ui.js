@@ -1,6 +1,7 @@
 /* Monster Survival — menüler, ayarlar, rekorlar, oyun sonu ekranı */
 (function (MS) {
   'use strict';
+  const GFX = ['auto', '0', '1', '2', '3'], GFX_NAMES = { auto: 'OTOMATİK', 0: 'DÜŞÜK', 1: 'ORTA', 2: 'YÜKSEK', 3: 'ULTRA' };
   const U = MS.U;
   const $ = id => document.getElementById(id);
 
@@ -68,8 +69,11 @@
     toggleSetting(key) {
       const s = MS.settings;
       if (key === 'fx') s.fx = s.fx === 'high' ? 'low' : 'high';
+      else if (key === 'gfx') { s.gfx = GFX[(GFX.indexOf(s.gfx) + 1) % GFX.length]; if (MS.R3) MS.R3.quality(s.gfx); }
       else s[key] = !s[key];
       this.applySettings();
+      // görüntü motoru açılışta seçilir; oyun ortasında ise sonraki açılışta geçerli olur
+      if (key === 'r3d' && MS.Game.state === 'menu') location.reload();
     },
     applySettings() {
       MS.Storage.saveSettings(MS.settings);
@@ -81,6 +85,7 @@
       document.querySelectorAll('[data-setting]').forEach(b => {
         const k = b.dataset.setting;
         if (k === 'fx') { b.textContent = s.fx === 'high' ? 'YÜKSEK' : 'DÜŞÜK'; b.classList.toggle('on', s.fx === 'high'); }
+        else if (k === 'gfx') { b.textContent = GFX_NAMES[s.gfx] || GFX_NAMES.auto; b.classList.add('on'); $('gfxRow').classList.toggle('hidden', !MS.R3); }
         else { b.textContent = s[k] ? 'AÇIK' : 'KAPALI'; b.classList.toggle('on', !!s[k]); }
       });
       document.querySelectorAll('[data-range]').forEach(inp => { inp.value = Math.round(s[inp.dataset.range] * 100); });

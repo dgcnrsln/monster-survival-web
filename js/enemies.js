@@ -35,7 +35,7 @@
         this.burn -= dt; this.burnTick -= dt;
         if (this.burnTick <= 0) {
           this.burnTick = 0.25;
-          w.particles.flame(this.x + U.rand(-6, 6), this.y - this.z + U.rand(-6, 6));
+          w.particles.flame(this.x + U.rand(-6, 6), this.y - (MS.R3 ? 0 : this.z) + U.rand(-6, 6));
           w.damageEnemy(this, this.burnDmg || 3, { burn: true });
           if (this.dying > 0) return;
         }

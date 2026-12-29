@@ -10,6 +10,13 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { width: 100%; height: 100%; overflow: hidden; background: #050607; color: var(--txt); font-family: var(--font); -webkit-user-select: none; user-select: none; }
 #game { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+#game3d { position: fixed; inset: 0; width: 100vw; height: 100vh; display: none; background: #060707; }
+body.r3 #game3d { display: block; }
+#loading { position: fixed; inset: 0; z-index: 50; background: #070808; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; color: #e8e2d2; }
+.load-title { font-size: 34px; font-weight: 800; letter-spacing: 0.12em; }
+.load-bar { width: min(340px, 70vw); height: 4px; background: #24241f; }
+.load-bar i { display: block; height: 100%; width: 0; background: #f2b233; transition: width 0.25s; }
+.load-note { font-size: 13px; color: #a39c8a; }
 #game.playing { cursor: none; }
 .hidden { display: none !important; }
 

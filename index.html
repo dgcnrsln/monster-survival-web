@@ -7,9 +7,12 @@
 <meta name="claude:search" content="A top-down survival shooter played in the browser with keyboard and mouse. The player is a soldier in a dark military ruin, fighting waves of monsters and a giant boss at the start of every level, picking up weapons and power-ups. Dark military style with an amber HUD, a minimap and a boss health bar; similar to arena twin-stick shooters and horde survival games.">
 
 <link rel="stylesheet" href="css/style.css">
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
 </head>
 <body>
+<canvas id="game3d"></canvas>
 <canvas id="game"></canvas>
+<div id="loading"><div class="load-title">MONSTER SURVIVAL</div><div class="load-bar"><i id="loadFill"></i></div><div class="load-note">Savaş alanı yükleniyor…</div></div>
 
 <!-- ============ HUD ============ -->
 <div id="hud" class="hidden">
@@ -127,7 +130,10 @@
     <div class="setting"><span>Müzik Ses Seviyesi</span><input type="range" min="0" max="100" data-range="musicVol"></div>
     <div class="setting"><span>Ekran Sarsıntısı</span><button class="toggle" data-setting="shake"></button></div>
     <div class="setting"><span>Efekt Kalitesi</span><button class="toggle choice" data-setting="fx"></button></div>
+    <div class="setting" id="gfxRow"><span>Görüntü Kalitesi</span><button class="toggle choice" data-setting="gfx"></button></div>
+    <div class="setting"><span>Gerçekçi 3B Görüntü</span><button class="toggle" data-setting="r3d"></button></div>
     <div class="setting"><span>FPS Göster</span><button class="toggle" data-setting="fps"></button></div>
+    <div class="load-note"><a href="CREDITS.md" target="_blank" style="color:inherit">Model ve doku kaynakları</a></div>
     <div class="dlg-actions"><button class="btn" data-action="back">GERİ</button></div>
   </div>
 </div>
@@ -215,5 +221,6 @@
 <script src="js/hud.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/main.js"></script>
+<script type="module" src="gfx/render3d.js"></script>
 </body>
 </html>
